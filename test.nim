@@ -1,3 +1,8 @@
-proc hello(x: string): bool =
-  if x is string:
-    return x !-~ 9
+type
+  Foo = enum
+    A, B
+    C = 1
+    D
+  L = enum
+    Test
+
