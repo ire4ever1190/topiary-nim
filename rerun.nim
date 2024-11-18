@@ -3,7 +3,7 @@ import packages/docutils/highlite
 
 proc runTopiary(file: string): tuple[result: string, passed: bool] =
   let (output, exitCode) = execCmdEx(
-    "topiary -C config.ncl format --language nim ",
+    "topiary -C config.ncl format -vv -s --language nim ",
     env = newStringTable({
       "TOPIARY_LANGUAGE_DIR": $(currentSourcePath.Path.parentDir()/Path"languages")
     }),
@@ -34,7 +34,7 @@ while true:
   let latest = latestModificationTime(["test.nim", "config.ncl", "languages/nim.scm"])
   if latest > lastModTime:
     lastModTime = latest
-    eraseScreen()
+    # eraseScreen()
     let (result, passed) = runTopiary("test.nim")
     if passed:
       echo result.highlight

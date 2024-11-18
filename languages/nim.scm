@@ -35,7 +35,7 @@
 (proc_declaration (statement_list) @prepend_indent_start @prepend_empty_softline @append_indent_end .)
 
 ; Declaration list e.g. a, b: string
-(parameter_declaration_list ((parameter_declaration) . "," @append_space)+ )
+(parameter_declaration_list ((parameter_declaration) . "," @append_space)+)
 (symbol_declaration_list ((symbol_declaration) . "," @append_space)+)
 
 ; if/when
@@ -44,7 +44,7 @@
 ; We can't tell the difference between
 ; echo ""
 ; echo("")
-(call) @leaf
+[(call) (comment)] @leaf
 
 ; For loop
 (for "for" @append_space _ @append_space "in" @append_space ":" @append_spaced_softline @append_indent_start _ @append_indent_end)
@@ -71,7 +71,7 @@
 ; Enums
 ; Every enum declaration that doesn't have a "," following
 ; needs a new line
-(enum_declaration (enum_field_declaration) . "," @append_space )
-(enum_declaration (enum_field_declaration) . (enum_field_declaration))
+(enum_declaration (enum_field_declaration) . "," @append_space)
+(enum_declaration (enum_field_declaration) @append_hardline . ","* @do_nothing)
 
 (enum_declaration "enum" @append_indent_start @append_empty_softline) @append_indent_end
