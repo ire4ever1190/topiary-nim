@@ -5,7 +5,8 @@ proc runTopiary(file: string): tuple[result: string, passed: bool] =
   let (output, exitCode) = execCmdEx(
     "topiary -C config.ncl format -vv -s --language nim ",
     env = newStringTable({
-      "TOPIARY_LANGUAGE_DIR": $(currentSourcePath.Path.parentDir()/Path"languages")
+      "TOPIARY_LANGUAGE_DIR": $(currentSourcePath.Path.parentDir()/Path"languages"),
+      "PATH": getenv("PATH")
     }),
     input=readFile("test.nim")
   )
@@ -40,3 +41,4 @@ while true:
       echo result.highlight
     else:
       echo result
+  sleep 100

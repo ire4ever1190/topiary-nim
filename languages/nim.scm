@@ -30,6 +30,7 @@
 
 ; Random rules
 (":" @append_space)
+("," @append_space)
 
 ; Have proc declarations have indention
 (proc_declaration (statement_list) @prepend_indent_start @prepend_empty_softline @append_indent_end .)
