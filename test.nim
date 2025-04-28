@@ -63,3 +63,15 @@ else:
 
 for i in 0 ..< 30:
   echo i
+
+discard 3 # Does nothing
+
+when false:
+  echo "Do nothing"
+
+echo "test" #[
+     ^ Warning ]#
+
+block:
+  echo "test" #[
+         ^ Errpr ]#

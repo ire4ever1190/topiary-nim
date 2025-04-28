@@ -54,6 +54,8 @@
   "bind"
   "mixin"
 
+  "discard"
+
   ; Modules
   "include"
   "import"
@@ -71,14 +73,17 @@
 [":" ","] @append_space @prepend_antispace
 (":" @append_space)
 
-; Indent after `:`
+; Indent after `:` and `=` (if multiline)
 (":" @append_spaced_softline . (statement_list) @prepend_indent_start @append_indent_end)
+("=" @append_spaced_softline @append_indent_start . [(statement_list) (documentation_comment)]* (_) @append_indent_end )
+
+; Make sure doc comments dont get merged into statement lists
+(documentation_comment "##" . _ @append_hardline)
 
 ; Make types be broken up
 (type_declaration) @append_hardline @allow_blank_line_before
 
 
-; Have proc declarations have indention
 
 ; We can't tell the difference between
 ; echo ""
@@ -86,11 +91,10 @@
 [(call) (comment) (documentation_comment)] @leaf
 [(comment) (documentation_comment)] @multi_line_indent_all
 
-("=" @append_indent_start (_) @append_indent_end @prepend_spaced_softline .)
 
 ; Make sure every statement isn't jumbled into one line
-(source_file _ @allow_blank_line_before @append_empty_softline)
-(statement_list _ @allow_blank_line_before @append_empty_softline)
+(source_file _ @allow_blank_line_before @append_input_softline)
+(statement_list _ @allow_blank_line_before @append_input_softline)
 
 ; Type declarations
 ; Have the list be indented
