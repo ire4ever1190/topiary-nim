@@ -71,12 +71,14 @@
 [":" ","] @append_space @prepend_antispace
 (":" @append_space)
 
+; Indent after `:`
+(":" @append_spaced_softline . (statement_list) @prepend_indent_start @append_indent_end)
+
 ; Make types be broken up
 (type_declaration) @append_hardline @allow_blank_line_before
 
+
 ; Have proc declarations have indention
-(statement_list) @prepend_indent_start @append_indent_end
-(_ (parameter_declaration_list) . "=" @append_input_softline)
 
 ; We can't tell the difference between
 ; echo ""
@@ -84,11 +86,7 @@
 [(call) (comment) (documentation_comment)] @leaf
 [(comment) (documentation_comment)] @multi_line_indent_all
 
-; Make sure that code blocks after doc comments are expanded
-((documentation_comment) . (_) @prepend_input_softline)
-
-;; (":" @append_indent_start (statement_list) @append_indent_end (#multi_line_only!))
-("=" @append_indent_start (_) @append_indent_end .)
+("=" @append_indent_start (_) @append_indent_end @prepend_spaced_softline .)
 
 ; Make sure every statement isn't jumbled into one line
 (source_file _ @allow_blank_line_before @append_empty_softline)

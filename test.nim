@@ -34,7 +34,7 @@ template noExcept(body: untyped) =
 macro debug(body: untyped) =
   ## Prints the body
   echo body.treeRepr
-
+  return newStmtList()
 
 converter toInt(x: string): int =
   let num = x.parseInt()
