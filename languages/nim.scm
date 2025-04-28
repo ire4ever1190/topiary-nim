@@ -1,59 +1,94 @@
 ; Infix expressions
 ; A + B
 (infix_expression . _ . _ @prepend_space @append_space . _)
-; A + B:
-;   C
-(infix_expression ":" . (statement_list) @prepend_indent_start)
-
 [
   ; Keywords
-  "if"
+  "as"
   "when"
+  "if"
   "elif"
+  "else"
+  "is"
+  "isnot"
+
+  "type"
+  "distinct"
+  "enum"
+  "type"
+  "object"
+  "of"
+  "using"
+  "static"
+  "out"
+  "ref"
+
   "return"
+  "yield"
+  "continue"
+  "defer"
+
   "let"
   "var"
   "const"
+  "import"
+  "except"
+  "for"
+  "in"
+  "notin"
+  ; Exceptions
+  "try"
+  "except"
+  "finally"
+  ; Logic
+  "and"
+  "xor"
+  "not"
   ; Callables
   "proc"
   "func"
   "macro"
   "converter"
   "template"
+  "iterator"
+
+  "bind"
+  "mixin"
+
+  ; Modules
+  "include"
+  "import"
+  "from"
+
   ; Symbols
   "="
 ] @prepend_space @append_space
-; Some keywords we only want spacing before it
-[
-  "else"
-] @prepend_space
 
-; Random rules
+(pragma_list) @prepend_space @append_space
+
+; Don't add space between `/` in imports
+
+; Some tokens we only want space after them
+[":" ","] @append_space @prepend_antispace
 (":" @append_space)
-("," @append_space)
+
+; Make types be broken up
+(type_declaration) @append_hardline @allow_blank_line_before
 
 ; Have proc declarations have indention
-(proc_declaration (statement_list) @prepend_indent_start @prepend_empty_softline @append_indent_end .)
+(statement_list) @prepend_indent_start @append_indent_end
+(_ (parameter_declaration_list) . "=" @append_input_softline)
 
-; Declaration list e.g. a, b: string
-(parameter_declaration_list ((parameter_declaration) . "," @append_space)+)
-(symbol_declaration_list ((symbol_declaration) . "," @append_space)+)
-
-; if/when
-(if (statement_list) @prepend_indent_start @prepend_empty_softline @append_indent_end .)
-(if (else_branch) @prepend_empty_softline)
 ; We can't tell the difference between
 ; echo ""
 ; echo("")
-[(call) (comment)] @leaf
+[(call) (comment) (documentation_comment)] @leaf
+[(comment) (documentation_comment)] @multi_line_indent_all
 
-; For loop
-(for "for" @append_space _ @append_space "in" @append_space ":" @append_spaced_softline @append_indent_start _ @append_indent_end)
+; Make sure that code blocks after doc comments are expanded
+((documentation_comment) . (_) @prepend_input_softline)
 
-; Variable declarations
-; Remove strange indention when this gets merged
-; https://github.com/tweag/topiary/issues/170
-(variable_declaration _ @prepend_indent_start @append_indent_end .)
+;; (":" @append_indent_start (statement_list) @append_indent_end (#multi_line_only!))
+("=" @append_indent_start (_) @append_indent_end .)
 
 ; Make sure every statement isn't jumbled into one line
 (source_file _ @allow_blank_line_before @append_empty_softline)
@@ -62,6 +97,7 @@
 ; Type declarations
 ; Have the list be indented
 (object_declaration (field_declaration_list) @prepend_indent_start @append_indent_end)
+
 ; Line after every declaration
 (field_declaration_list (field_declaration) @prepend_empty_softline)
 (type_section . (type_declaration) @prepend_indent_start)
