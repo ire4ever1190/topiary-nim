@@ -93,8 +93,8 @@
 
 
 ; Make sure every statement isn't jumbled into one line
-(source_file _ @allow_blank_line_before @append_input_softline)
-(statement_list _ @allow_blank_line_before @append_input_softline)
+(source_file _ @allow_blank_line_before @prepend_input_softline)
+(statement_list _ @allow_blank_line_before @prepend_input_softline)
 
 ; Type declarations
 ; Have the list be indented

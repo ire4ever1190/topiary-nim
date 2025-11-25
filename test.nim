@@ -3,6 +3,8 @@ import std/[
   strutils,
   asyncdispatch
 ]
+import bar
+
 
 type
   Foo = enum
@@ -24,6 +26,11 @@ proc hello(a: int, b: int): string =
 func test(a: int) =
   debugEcho "9"
   discard
+
+app -> get:
+  echo 1
+  echo 2
+  echo 3
 
 template noExcept(body: untyped) =
   try:
