@@ -82,7 +82,8 @@
 (documentation_comment "##" . _) @append_hardline
 
 ; Make types be broken up
-(type_declaration) @append_hardline @allow_blank_line_before
+(type_declaration) @allow_blank_line_before
+((type_declaration) @append_delimiter (#delimiter! "\n"))
 
 
 
