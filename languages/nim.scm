@@ -59,6 +59,7 @@
   ; Modules
   "include"
   "import"
+  "export"
   "from"
 
   ; Symbols
@@ -74,11 +75,11 @@
 (":" @append_space)
 
 ; Indent after `:` and `=` (if multiline)
-(":" @append_spaced_softline . (statement_list) @prepend_indent_start @append_indent_end)
-("=" @append_spaced_softline @append_indent_start . [(statement_list) (documentation_comment)]* (_) @append_indent_end )
+(":" @append_spaced_softline . (statement_list) @prepend_indent_start @append_indent_end @append_hardline)
+(_ (parameter_declaration_list) "=" @append_spaced_softline @append_indent_start . [(statement_list) (documentation_comment)]* (_) @append_indent_end )
 
 ; Make sure doc comments dont get merged into statement lists
-(documentation_comment "##" . _ @append_hardline)
+(documentation_comment "##" . _) @append_hardline
 
 ; Make types be broken up
 (type_declaration) @append_hardline @allow_blank_line_before
