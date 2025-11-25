@@ -70,7 +70,11 @@ else:
 
 for i in 0 ..< 30:
   echo i
-
+block:
+  if foo:
+    9
+  else:
+    echo 9
 discard 3 # Does nothing
 
 when false:
