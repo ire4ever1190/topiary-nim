@@ -5,7 +5,7 @@ import std/[
 ]
 import bar
 
-
+## test
 type
   Foo = enum
     A, B
@@ -17,16 +17,18 @@ type
   Person = ref object of RootObj
     name: string
     age: int
-
+# a
 var a, b: int = 9
-
+## a
 proc hello(a: int, b: int): string =
   echo "hello"
-
+## a
 func test(a: int) =
   debugEcho "9"
   discard
+# d
 
+## a
 app -> get:
   echo 1
   echo 2
@@ -53,6 +55,9 @@ converter toInt(x: string): int =
 proc handleNum(x: proc (x: int)) =
   x(9)
 
+#d
+
+##d
 proc test(): Future[int] {.async.} =
   ## Does nothing
   9
