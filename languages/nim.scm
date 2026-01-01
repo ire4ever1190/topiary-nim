@@ -90,17 +90,14 @@
   .
   (statement_list) @append_indent_end @append_hardline)
 
-; Make sure doc comments dont get merged into statement lists
-(documentation_comment
-  "##"
+; Make sure comments dont get merged into statement lists
+([
+  (comment)
+  (documentation_comment)
+]
+  _
   .
   _) @append_hardline
-
-; Make types be broken up
-(type_declaration) @allow_blank_line_before
-
-((type_declaration) @append_delimiter
-  (#delimiter! "\n"))
 
 [
   (comment)
@@ -135,14 +132,17 @@
 (field_declaration_list
   (field_declaration) @prepend_empty_softline)
 
+;
+; Type section
 (type_section
   .
-  (type_declaration) @prepend_indent_start)
+  "type" @append_indent_start @append_hardline
+  .
+  (type_declaration) @append_hardline
+  (type_declaration)+ @allow_blank_line_before @append_hardline) @append_indent_end
 
-(type_declaration) @prepend_empty_softline
-
-(type_section
-  (type_declaration) @append_indent_end .)
+; Make types be broken up
+(type_declaration) @allow_blank_line_before
 
 ; Enums
 ; Every enum declaration that doesn't have a "," following
@@ -158,7 +158,8 @@
   ","* @do_nothing)
 
 (enum_declaration
-  "enum" @append_indent_start @append_empty_softline) @append_indent_end
+  "enum" @append_indent_start @append_empty_softline
+  (_) @append_indent_end .)
 
 ; Variable declaration blocks
 (_
@@ -169,4 +170,4 @@
   ] @append_indent_start @append_hardline
   (variable_declaration) @append_hardline
   .
-  (variable_declaration)+ @append_hardline)
+  (variable_declaration)+ @append_hardline @append_indent_end)
