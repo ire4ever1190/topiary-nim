@@ -159,3 +159,14 @@
 
 (enum_declaration
   "enum" @append_indent_start @append_empty_softline) @append_indent_end
+
+; Variable declaration blocks
+(_
+  [
+    "let"
+    "var"
+    "const"
+  ] @append_indent_start @append_hardline
+  (variable_declaration) @append_hardline
+  .
+  (variable_declaration)+ @append_hardline)
