@@ -3,8 +3,8 @@
     nim = {
       extensions = ["nim", "nimble", "nims"],
       grammar.source.git = {
-        git = "https://github.com/alaviss/tree-sitter-nim.git",
-        rev = "897e5d346f0b59ed62b517cfb0f1a845ad8f0ab7",
+        git = "https://github.com/ire4ever1190/tree-sitter-nim.git",
+        rev = "8696042d821f1fb51633df8c9b69a72186866318",
       }
     }
   }
