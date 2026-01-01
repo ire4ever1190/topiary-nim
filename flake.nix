@@ -32,9 +32,7 @@
         pkgs = nixpkgs.legacyPackages.${system};
         src = ./.;
         topiaryPkg = topiary.packages.${system}.default;
-      in
-      {
-        packages.default = pkgs.writeScriptBin "topiary-nim" ''
+        wrapperScript = pkgs.writeScript "topiary-nim" ''
           #!/bin/bash
           export TOPIARY_LANGUAGE_DIR=${src}/languages
           export TOPIARY_CONFIG_FILE=${src}/config.ncl
@@ -47,11 +45,35 @@
             ${topiaryPkg} format --language nim $@
           fi
         '';
+      in
+      {
+        packages.default = pkgs.stdenv.mkDerivation {
+          pname = "topiary-nim";
+          version = "0.1.0";
+
+          src = src;
+
+          installPhase = ''
+            mkdir -p $out/bin
+            cp ${wrapperScript} $out/bin/topiary-nim
+          '';
+
+          checkInputs = [
+            topiaryPkg
+            pkgs.delta
+          ];
+          doCheck = true;
+          checkPhase = ''
+            sh test.sh
+          '';
+        };
 
         devShells.default = pkgs.mkShell {
           packages = [ topiaryPkg ];
-          TOPIARY_LANGUAGE_DIR = toString ./languages;
-          TOPIARY_CONFIG_FILE = toString ./config.ncl;
+          shellHook = ''
+            export TOPIARY_LANGUAGE_DIR=$(pwd)/languages
+            export TOPIARY_CONFIG_FILE=$(pwd)/config.ncl
+          '';
         };
       }
     );
