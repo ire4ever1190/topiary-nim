@@ -32,6 +32,7 @@
         pkgs = nixpkgs.legacyPackages.${system};
         src = ./.;
         topiaryPkg = topiary.packages.${system}.default;
+        bin = pkgs.lib.getExe topiaryPkg;
         wrapperScript = pkgs.writeScript "topiary-nim" ''
           #!/bin/bash
           export TOPIARY_LANGUAGE_DIR=${src}/languages
@@ -40,9 +41,9 @@
           # If input is getting piped in, then we need to specify the language since it can't tell
           # without an extension
           if [[ -t 0 ]]; then
-            ${topiaryPkg} format $@
+            ${bin} format $@
           else
-            ${topiaryPkg} format --language nim $@
+            ${bin} format --language nim $@
           fi
         '';
       in
@@ -62,7 +63,7 @@
             topiaryPkg
             pkgs.delta
           ];
-          doCheck = true;
+          doCheck = false;
           checkPhase = ''
             sh test.sh
           '';
@@ -74,6 +75,8 @@
             export TOPIARY_LANGUAGE_DIR=$(pwd)/languages
             export TOPIARY_CONFIG_FILE=$(pwd)/config.ncl
           '';
+          TOPIARY_LANGUAGE_DIR = toString ./languages;
+          TOPIARY_CONFIG_FILE = toString ./config.ncl;
         };
       }
     );

@@ -109,7 +109,7 @@
 
 ; Make sure we are adding spaces for command calls, but not for function/methods
 (call
-  (identifier) @append_space
+  (_) @append_space
   (argument_list
     .
     "("? @do_nothing))
