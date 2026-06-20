@@ -90,6 +90,33 @@
   .
   (statement_list) @append_indent_end @append_hardline)
 
+;
+; Calls
+;
+; Make sure we are adding spaces for command calls, but not for function/methods
+(call
+  (_) @append_space
+  (argument_list
+    .
+    "("? @do_nothing))
+
+(call
+  (argument_list
+    ":" @append_input_softline @append_indent_start
+    .
+    _+ @append_hardline @allow_blank_line_before) @append_indent_end)
+
+; do blocks are passed as arguments
+(do_block) @prepend_space
+
+;
+; Comments
+;
+[
+  (comment)
+  (documentation_comment)
+] @multi_line_indent_all
+
 ; Make sure comments dont get merged into statement lists
 ([
   (comment)
@@ -103,18 +130,6 @@
   (comment)
   (documentation_comment)
 ] @leaf
-
-; Make sure we are adding spaces for command calls, but not for function/methods
-(call
-  (_) @append_space
-  (argument_list
-    .
-    "("? @do_nothing))
-
-[
-  (comment)
-  (documentation_comment)
-] @multi_line_indent_all
 
 ; Make sure every statement isn't jumbled into one line
 (source_file
