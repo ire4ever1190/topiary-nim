@@ -1,4 +1,4 @@
-import std / unittest
+import std/unittest
 
 suite "Some tests":
   # Everything in here is a test
