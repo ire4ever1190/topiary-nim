@@ -1,12 +1,27 @@
+; Literal contents must never be reformatted.
+[
+  (char_literal)
+  (interpreted_string_literal)
+  (long_string_literal)
+  (raw_string_literal)
+  (generalized_string)
+] @leaf
+
 ; Infix expressions
 ; A + B
 (infix_expression
   .
   _
   .
-  _ @prepend_space @append_space
+  (operator) @prepend_space @append_space
   .
   _)
+
+; Module paths use `/` as a separator, not as an arithmetic operator.
+(import_statement
+  (expression_list
+    (infix_expression
+      (operator) @prepend_antispace @append_antispace)))
 
 [
   ; Keywords
@@ -26,8 +41,8 @@
   "using"
   "static"
   "out"
-  "ref"
   "return"
+  "raise"
   "yield"
   "continue"
   "defer"
@@ -66,6 +81,9 @@
   "="
 ] @prepend_space @append_space
 
+(ref_type
+  "ref" @append_space)
+
 (pragma_list) @prepend_space @append_space
 
 ; Don't add space between `/` in imports
@@ -76,6 +94,14 @@
 ] @append_space @prepend_antispace
 
 ":" @append_space
+
+; NimScript options such as `--define:ssl` do not have a space after `:`.
+(prefix_expression
+  (operator) @leaf
+  ":" @append_antispace
+  .
+  (statement_list) @prepend_antispace
+  (#eq? @leaf "--"))
 
 ; Indent after `:` and `=` (if multiline)
 (":" @append_spaced_softline
@@ -100,14 +126,57 @@
     .
     "("? @do_nothing))
 
+; Leading comments prevent the generic `:` rule above from matching.
+; Only indent those here; direct statement lists are already handled above.
 (call
   (argument_list
     ":" @append_input_softline @append_indent_start
+    .
+    [
+      (comment)
+      (documentation_comment)
+    ] @append_hardline @allow_blank_line_before
     .
     _+ @append_hardline @allow_blank_line_before) @append_indent_end)
 
 ; do blocks are passed as arguments
 (do_block) @prepend_space
+
+(do_block
+  "do" @append_space
+  (parameter_declaration_list))
+
+(do_block
+  "->" @prepend_space @append_space)
+
+; Keep delimited expressions multiline when their input was multiline.
+; Scopes are necessary because an argument_list can also contain a do body.
+(argument_list
+  "(" @append_begin_scope @append_empty_scoped_softline @append_indent_start
+  ")" @prepend_end_scope @prepend_empty_scoped_softline @prepend_indent_end
+  (#scope_id! "nim_arguments"))
+
+(argument_list
+  "," @append_empty_scoped_softline
+  (#scope_id! "nim_arguments"))
+
+(array_construction
+  "[" @append_begin_scope @append_empty_scoped_softline @append_indent_start
+  "]" @prepend_end_scope @prepend_empty_scoped_softline @prepend_indent_end
+  (#scope_id! "nim_arrays"))
+
+(array_construction
+  "," @append_empty_scoped_softline
+  (#scope_id! "nim_arrays"))
+
+(curly_construction
+  "{" @append_begin_scope @append_empty_scoped_softline @append_indent_start
+  "}" @prepend_end_scope @prepend_empty_scoped_softline @prepend_indent_end
+  (#scope_id! "nim_curly"))
+
+(curly_construction
+  "," @append_empty_scoped_softline
+  (#scope_id! "nim_curly"))
 
 ;
 ; Comments
@@ -130,6 +199,19 @@
   (comment)
   (documentation_comment)
 ] @leaf
+
+; Some declarations have documentation comments as following siblings rather
+; than children. Give each comment line its own balanced indentation block.
+(source_file
+  (_)*
+  [
+    (template_declaration)
+    (let_section)
+    (var_section)
+    (const_section)
+  ]
+  .
+  (documentation_comment)+ @prepend_indent_start @append_indent_end)
 
 ; Make sure every statement isn't jumbled into one line
 (source_file
@@ -173,16 +255,53 @@
   ","* @do_nothing)
 
 (enum_declaration
-  "enum" @append_indent_start @append_empty_softline
-  (_) @append_indent_end .)
+  "enum" @append_indent_start @append_empty_softline) @append_indent_end
 
-; Variable declaration blocks
+; Variable declaration blocks. The measuring scope only covers the gap between
+; the keyword and first declaration, so a multiline value in a single
+; declaration does not incorrectly count as a declaration block.
+(
+  (_
+    .
+    [
+      "let"
+      "var"
+      "const"
+    ] @prepend_begin_scope @append_begin_measuring_scope
+    .
+    (variable_declaration) @prepend_end_measuring_scope
+  ) @append_end_scope
+  (#scope_id! "nim_variable_section")
+)
+
 (_
+  .
   [
     "let"
     "var"
     "const"
-  ] @append_indent_start @append_hardline
+  ] @append_input_softline
+  .
+  (variable_declaration))
+
+(
+  (_
+    .
+    [
+      "let"
+      "var"
+      "const"
+    ] @append_indent_start
+    .
+    (variable_declaration)
+  ) @append_indent_end
+  (#multi_line_scope_only! "nim_variable_section")
+)
+
+(_
   (variable_declaration) @append_hardline
   .
-  (variable_declaration)+ @append_hardline @append_indent_end)
+  (variable_declaration))
+
+(exported_symbol
+  "*" @prepend_antispace)

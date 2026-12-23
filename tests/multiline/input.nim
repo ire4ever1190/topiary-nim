@@ -12,3 +12,9 @@ const something = {
   "Foo": "bar",
   "Hello": "world"
 }
+
+const arrays = [
+  1,
+  2,
+  3
+]
