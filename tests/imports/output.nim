@@ -1,3 +1,3 @@
 import strutils
-import std / strutils
-import std / [strutils, os]
+import std/strutils
+import std/[strutils, os]
