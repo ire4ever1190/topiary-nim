@@ -13,3 +13,12 @@ fmt"hello world"
 --define:ssl
 
 raise (ref ValueError)(msg: "Idk")
+
+foo(proc (x: int): int = x)
+
+let slice = values[0..^1]
+let spacedSlice = values[0 .. ^1]
+let mixedSlice = values[0.. ^1]
+let prefixSlice = values[..^1]
+let json = $ %* value
+let pointer = cast[ptr int](addr value)
