@@ -214,8 +214,7 @@
   (#single_line_only!)
 )
 
-; Indent conditional expressions assigned to variables, not statements. Inline
-; expressions are unaffected because their indentation starts and ends together.
+; Assignments must be indented, Nim says so
 (
   (variable_declaration
     value: [
