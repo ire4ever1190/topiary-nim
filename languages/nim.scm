@@ -214,6 +214,17 @@
   (#single_line_only!)
 )
 
+; Indent conditional expressions assigned to variables, not statements. Inline
+; expressions are unaffected because their indentation starts and ends together.
+(
+  (variable_declaration
+    value: [
+      (if "if" @append_indent_start)
+      (when "when" @append_indent_start)
+      (case "case" @append_indent_start)
+    ] @append_indent_end)
+)
+
 ; Branches of a multiline conditional start on separate lines.
 (
   (if
