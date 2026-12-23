@@ -10,18 +10,34 @@
 ; Infix expressions
 ; A + B
 (infix_expression
+  (operator) @prepend_space @append_space)
+
+; Separate nested prefix operators so they are not lexed as one combined
+; operator (for example, `$ %* value` must not become `$%*value`).
+(prefix_expression
+  (operator) @append_space
   .
-  _
-  .
-  (operator) @prepend_space @append_space
-  .
-  _)
+  (prefix_expression))
 
 ; Module paths use `/` as a separator, not as an arithmetic operator.
 (import_statement
   (expression_list
     (infix_expression
       (operator) @prepend_antispace @append_antispace)))
+
+(import_statement
+  (infix_expression
+    (operator) @prepend_antispace @append_antispace))
+
+(import_statement
+  (expression_list
+    (infix_expression
+      (infix_expression
+        (operator) @prepend_antispace @append_antispace))))
+
+(import_from_statement
+  (infix_expression
+    (operator) @prepend_antispace @append_antispace))
 
 [
   ; Keywords
@@ -30,6 +46,9 @@
   "if"
   "elif"
   "else"
+  "while"
+  "case"
+  "block"
   "is"
   "isnot"
   "type"
@@ -41,6 +60,7 @@
   "using"
   "static"
   "out"
+  "break"
   "return"
   "raise"
   "yield"
@@ -60,8 +80,8 @@
   "finally"
   ; Logic
   "and"
+  "or"
   "xor"
-  "not"
   ; Callables
   "proc"
   "func"
@@ -81,8 +101,14 @@
   "="
 ] @prepend_space @append_space
 
+; Unary `not` needs a following space, but not an extra one after `(`.
+"not" @append_space
+
 (ref_type
   "ref" @append_space)
+
+(pointer_type
+  "ptr" @append_space)
 
 (pragma_list) @prepend_space @append_space
 
@@ -91,7 +117,11 @@
 [
   ":"
   ","
+  ";"
 ] @append_space @prepend_antispace
+
+["(" "[" "{"] @append_antispace
+[")" "]" "}"] @prepend_antispace
 
 ":" @append_space
 
@@ -103,18 +133,102 @@
   (statement_list) @prepend_antispace
   (#eq? @leaf "--"))
 
-; Indent after `:` and `=` (if multiline)
-(":" @append_spaced_softline
-  .
-  (statement_list) @prepend_indent_start @append_indent_end @append_hardline)
+; Case branches must start on a new line for the Nim grammar to parse them.
+(of_branch) @prepend_hardline
+(case
+  (else_branch) @prepend_hardline)
 
-(_
-  (parameter_declaration_list)
-  "=" @append_spaced_softline @append_indent_start
-  .
-  (documentation_comment)?
-  .
-  (statement_list) @append_indent_end @append_hardline)
+; Indent multiline bodies after `:` and `=`.
+(
+  (_
+    ":" @append_spaced_softline @append_indent_start
+    .
+    (statement_list) @append_indent_end @append_hardline)
+  (#multi_line_only!)
+)
+
+(
+  (_
+    (parameter_declaration_list)
+    "=" @append_spaced_softline @append_indent_start
+    .
+    (statement_list) @append_indent_end @append_hardline)
+  (#multi_line_only!)
+)
+
+; Comments have reliable input positions, so preserve whether the first one
+; was inline or on the following line. The body always starts after them.
+(
+  (_
+    ":" @append_input_softline @append_indent_start
+    .
+    [
+      (comment)
+      (documentation_comment)
+      (block_documentation_comment)
+    ]+ @append_hardline @allow_blank_line_before
+    .
+    (statement_list) @append_indent_end @append_hardline)
+  (#multi_line_only!)
+)
+
+(
+  (_
+    (parameter_declaration_list)
+    "=" @append_input_softline @append_indent_start
+    .
+    [
+      (comment)
+      (documentation_comment)
+      (block_documentation_comment)
+    ]+ @append_hardline @allow_blank_line_before
+    .
+    (statement_list) @append_indent_end @append_hardline)
+  (#multi_line_only!)
+)
+
+(
+  (_
+    (parameter_declaration_list)
+    "=" @append_space
+    .
+    (statement_list) @do_nothing)
+  (#single_line_only!)
+)
+
+; Do not expand conditional expressions that were already single-line.
+; These later rules override the generic colon formatting above.
+(
+  (if
+    ":" @append_space
+    .
+    (statement_list) @append_space)
+  (#single_line_only!)
+)
+
+(
+  (when
+    ":" @append_space
+    .
+    (statement_list) @append_space)
+  (#single_line_only!)
+)
+
+; Branches of a multiline conditional start on separate lines.
+(
+  (if
+    [
+      (elif_branch)
+      (else_branch)
+    ] @prepend_hardline)
+  (#multi_line_only!)
+)
+
+(
+  (when
+    (else_branch) @prepend_hardline)
+  (#multi_line_only!)
+)
 
 ;
 ; Calls
@@ -125,19 +239,6 @@
   (argument_list
     .
     "("? @do_nothing))
-
-; Leading comments prevent the generic `:` rule above from matching.
-; Only indent those here; direct statement lists are already handled above.
-(call
-  (argument_list
-    ":" @append_input_softline @append_indent_start
-    .
-    [
-      (comment)
-      (documentation_comment)
-    ] @append_hardline @allow_blank_line_before
-    .
-    _+ @append_hardline @allow_blank_line_before) @append_indent_end)
 
 ; do blocks are passed as arguments
 (do_block) @prepend_space
@@ -190,15 +291,16 @@
 ([
   (comment)
   (documentation_comment)
+  (block_documentation_comment)
 ]
-  _
   .
   _) @append_hardline
 
 [
   (comment)
   (documentation_comment)
-] @leaf
+  (block_documentation_comment)
+] @leaf @prepend_input_softline
 
 ; Some declarations have documentation comments as following siblings rather
 ; than children. Give each comment line its own balanced indentation block.
@@ -206,12 +308,43 @@
   (_)*
   [
     (template_declaration)
+    (type_section)
     (let_section)
     (var_section)
     (const_section)
   ]
   .
   (documentation_comment)+ @prepend_indent_start @append_indent_end)
+
+; Documentation comments following a declaration are indented one level from
+; that declaration. Ordinary comments keep the surrounding indentation.
+(_
+  [
+    (type_declaration)
+    (variable_declaration)
+    (field_declaration)
+    (enum_field_declaration)
+  ]
+  .
+  (documentation_comment)+ @prepend_input_softline @prepend_indent_start @append_indent_end)
+
+(_
+  [
+    (type_declaration)
+    (variable_declaration)
+    (field_declaration)
+    (enum_field_declaration)
+  ]
+  .
+  (comment)+ @prepend_input_softline)
+
+; Object documentation sits between `object` and the field list.
+(_
+  "object"
+  [
+    (comment)
+    (documentation_comment)
+  ]+ @prepend_input_softline @prepend_indent_start @append_indent_end)
 
 ; Make sure every statement isn't jumbled into one line
 (source_file
@@ -238,24 +371,42 @@
   (type_declaration) @append_hardline
   (type_declaration)+ @allow_blank_line_before @append_hardline) @append_indent_end
 
+; Comments can occur between `type` and the first declaration.
+(
+  (_
+    .
+    "type" @append_indent_start @append_hardline
+    .
+    [
+      (comment)
+      (documentation_comment)
+      (block_documentation_comment)
+    ]+ @append_hardline @allow_blank_line_before
+    .
+    (type_declaration) @append_hardline
+    (type_declaration)* @allow_blank_line_before @append_hardline) @append_indent_end
+)
+
 ; Make types be broken up
 (type_declaration) @allow_blank_line_before
 
 ; Enums
-; Every enum declaration that doesn't have a "," following
-; needs a new line
+; Comments stay inline when they were inline, and always separate the
+; following enum field.
 (enum_declaration
-  (enum_field_declaration)
-  .
-  "," @append_space)
+  [
+    (comment)
+    (documentation_comment)
+    (block_documentation_comment)
+  ] @append_hardline)
 
-(enum_declaration
-  (enum_field_declaration) @append_hardline
-  .
-  ","* @do_nothing)
+(enum_declaration) @append_hardline
 
 (enum_declaration
   "enum" @append_indent_start @append_empty_softline) @append_indent_end
+
+(enum_declaration
+  (enum_field_declaration) @prepend_input_softline)
 
 ; Variable declaration blocks. The measuring scope only covers the gap between
 ; the keyword and first declaration, so a multiline value in a single
@@ -296,6 +447,25 @@
     (variable_declaration)
   ) @append_indent_end
   (#multi_line_scope_only! "nim_variable_section")
+)
+
+; Comments can occur between the keyword and the first variable declaration.
+(
+  (_
+    .
+    [
+      "let"
+      "var"
+      "const"
+    ] @append_indent_start @append_hardline
+    .
+    [
+      (comment)
+      (documentation_comment)
+      (block_documentation_comment)
+    ]+ @append_hardline @allow_blank_line_before
+    .
+    (variable_declaration)) @append_indent_end
 )
 
 (_

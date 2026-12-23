@@ -6,5 +6,9 @@ set -e
 
 export PAGER=cat
 for test in $(ls tests/); do
-    delta tests/$test/output.nim <(cat tests/$test/input.nim | topiary format --language nim)
+    if [ -f tests/$test/same.nim ]; then # File just expects to be the same
+         cat tests/$test/same.nim | topiary format --check --language nim
+    else
+        delta tests/$test/output.nim <(cat tests/$test/input.nim | topiary format --language nim)
+    fi
 done
